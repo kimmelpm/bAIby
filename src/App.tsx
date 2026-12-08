@@ -7,8 +7,7 @@ import Settings from './screens/Settings'
 import SleepForm from './screens/SleepForm'
 import NursingForm from './screens/NursingForm'
 import DiaperForm from './screens/DiaperForm'
-import DailySummary from './screens/DailySummary'
-import WeeklyReport from './screens/WeeklyReport'
+import Statistics from './screens/Statistics'
 
 export default function App() {
   const { baby, events } = useData()
@@ -24,10 +23,8 @@ export default function App() {
       // key: a new id (e.g. a timer just created the event) starts the form fresh
       return <Form key={route.id ?? route.type} baby={baby} events={events} id={route.id} back={route.back} go={go} />
     }
-    case 'summary':
-      return <DailySummary events={events} day={route.day} go={go} />
-    case 'weekly':
-      return <WeeklyReport baby={baby} events={events} go={go} />
+    case 'stats':
+      return <Statistics baby={baby} events={events} route={route} go={go} />
     case 'settings':
       return <Settings baby={baby} go={go} />
   }

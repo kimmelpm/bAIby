@@ -1,7 +1,7 @@
 // Runs with TZ=UTC (vite.config) to prove the maths uses Asia/Jerusalem, not the machine clock.
 import { describe, expect, it } from 'vitest'
 import type { BabyEvent, DiaperKind, Side } from '../types'
-import { addDays, at, fmtDuration } from '../lib/time'
+import { addDays, at, fmtDuration, fmtTime } from '../lib/time'
 import { dailySummary, weeklyReport } from './report'
 
 const D = '2026-12-02' // a Wednesday; day runs Wed 07:00 → Thu 07:00
@@ -154,12 +154,35 @@ describe('weekly averages', () => {
 
 describe('sample week through the report', async () => {
   const { sampleEvents } = await import('../storage/sampleData')
-  const now = at('2026-12-07', 16, 0)
+  const now = at('2026-12-07', 16, 0) // so the sample week lands on Mon 30 Nov – Sun 6 Dec, like the example PDF
   const w = weeklyReport(sampleEvents('b', now), '2026-11-30', now)
-  it('flags the one missing end and gives believable averages', () => {
-    expect(w.flags.filter((f) => f.includes('has no end'))).toHaveLength(1)
+  const row = (d: (typeof w.days)[number]) => [
+    fmtTime(d.bedtime!), d.nightWakings, fmtTime(d.wakeTime!), fmtDuration(d.nightSleepMs),
+    d.naps.length, fmtDuration(d.daySleepMs), fmtDuration(d.totalSleepMs), d.feeds, d.diapers.wet, d.diapers.dirty,
+  ]
+  it('matches the example report day by day', () => {
+    expect(w.days.map(row)).toEqual([
+      ['19:35', 2, '06:55', '10h 50m', 3, '2h 40m', '13h 30m', 7, 6, 2],
+      ['19:35', 1, '06:55', '10h 50m', 1, '1h 0m', '11h 50m', 7, 6, 2],
+      ['19:05', 0, '06:10', '11h 5m', 3, '2h 45m', '13h 50m', 6, 5, 1],
+      ['19:15', 0, '06:10', '10h 55m', 2, '2h 10m', '13h 5m', 6, 5, 2],
+      ['19:45', 0, '06:35', '10h 50m', 3, '3h 0m', '13h 50m', 6, 5, 1],
+      ['19:45', 0, '06:25', '10h 40m', 2, '2h 0m', '12h 40m', 6, 7, 1],
+      ['19:15', 1, '06:55', '11h 30m', 3, '2h 20m', '13h 50m', 7, 6, 1],
+    ])
+  })
+  it('flags only the one missing nap end, and averages like the example', () => {
+    expect(w.flags).toEqual(['Tue 1 Dec: Sleep from 12:50 has no end'])
     expect(w.countedDays).toBe(7)
-    expect(w.averages.totalSleepMs / 3_600_000).toBeGreaterThan(11)
-    expect(w.averages.totalSleepMs / 3_600_000).toBeLessThan(15)
+    expect(fmtDuration(w.averages.totalSleepMs)).toBe('13h 14m')
+    expect(fmtDuration(w.averages.nightSleepMs)).toBe('10h 57m')
+    expect(fmtDuration(w.averages.daySleepMs)).toBe('2h 16m')
+  })
+  it('fills the week before too, and today up to now only', () => {
+    const before = weeklyReport(sampleEvents('b', now), '2026-11-23', now)
+    expect(before.countedDays).toBe(7)
+    expect(before.flags).toEqual([])
+    const all = sampleEvents('b', now)
+    expect(all.every((e) => Date.parse(e.end ?? e.start) <= now.getTime())).toBe(true)
   })
 })

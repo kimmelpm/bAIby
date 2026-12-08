@@ -1,25 +1,24 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { BabyEvent, DiaperKind } from '../types'
-import type { Go } from '../route'
+import type { Go, Stats } from '../route'
 import { addDays, currentDayKey, fmtDay, fmtDuration, fmtTime } from '../lib/time'
 import { dailySummary } from '../report/report'
 import { describe, eventsOfDay } from '../lib/events'
-import { Page, TopBar, TYPE } from '../components/ui'
+import { TYPE } from '../components/ui'
 import { Timeline } from '../components/Timeline'
 
 const KINDS: DiaperKind[] = ['wet', 'dirty', 'mixed', 'clean']
 
-export default function DailySummary({ events, day: initial, go }: { events: BabyEvent[]; day?: string; go: Go }) {
+export default function DailySummary({ events, route, go }: { events: BabyEvent[]; route: Stats; go: Go }) {
   const today = currentDayKey()
-  const [day, setDay] = useState(initial ?? today)
+  const day = route.day ?? today
+  const setDay = (d: string) => go({ ...route, day: d })
   const s = dailySummary(events, day)
   const nextDay = addDays(day, 1)
 
   return (
-    <Page>
-      <TopBar title="Daily summary" onBack={() => go({ name: 'home' })} />
-
+    <>
       {/* Day picker */}
       <div className="flex items-center justify-between bg-white px-4 py-3">
         <NavButton label="Previous day" onClick={() => setDay(addDays(day, -1))}><ChevronLeft /></NavButton>
@@ -32,7 +31,7 @@ export default function DailySummary({ events, day: initial, go }: { events: Bab
         <NavButton label="Next day" disabled={day >= today} onClick={() => setDay(nextDay)}><ChevronRight /></NavButton>
       </div>
 
-      <div className="space-y-4 p-4 pb-10">
+      <div className="space-y-4 p-4 pb-28">
         {s.inProgress && <p className="text-center text-sm font-bold text-muted">Day in progress, numbers so far</p>}
 
         {!s.hasData ? (
@@ -102,7 +101,7 @@ export default function DailySummary({ events, day: initial, go }: { events: Bab
                 const d = describe(e, events)
                 return (
                   <li key={e.id}>
-                    <button onClick={() => go({ name: 'form', type: e.type, id: e.id, back: { name: 'summary', day } })}
+                    <button onClick={() => go({ name: 'form', type: e.type, id: e.id, back: { ...route, day } })}
                       className="flex w-full items-center gap-3 rounded-full bg-white p-2 pr-5 text-left shadow-card">
                       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${soft} ${text}`}><Icon size={20} strokeWidth={1.8} /></span>
                       <span className="min-w-0 flex-1 truncate font-extrabold">{d.title}</span>
@@ -115,7 +114,7 @@ export default function DailySummary({ events, day: initial, go }: { events: Bab
           </section>
         )}
       </div>
-    </Page>
+    </>
   )
 }
 

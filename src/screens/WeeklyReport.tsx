@@ -1,20 +1,21 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { AlertTriangle, ChevronLeft, ChevronRight, Download } from 'lucide-react'
 import type { Baby, BabyEvent } from '../types'
-import type { Go } from '../route'
+import type { Go, Stats } from '../route'
 import { addDays, babyAge, at, currentDayKey, fmtDay } from '../lib/time'
 import { weeklyReport } from '../report/report'
 import { WEEK_COLUMNS, dayRow, glance, glanceNote, weekTitle } from '../report/format'
 import { saveFile } from '../lib/download'
-import { Page, PrimaryButton, TopBar } from '../components/ui'
+import { PrimaryButton } from '../components/ui'
 import { Timeline } from '../components/Timeline'
 
 const loadPdf = () => import('../pdf/weeklyPdf')
 
-export default function WeeklyReport({ baby, events, go }: { baby: Baby; events: BabyEvent[]; go: Go }) {
+export default function WeeklyReport({ baby, events, route, go }: { baby: Baby; events: BabyEvent[]; route: Stats; go: Go }) {
   const today = currentDayKey()
   const latestFirst = addDays(today, -6) // the week ending today
-  const [first, setFirst] = useState(() => addDays(today, -7)) // default: the 7 finished days ending yesterday
+  const first = route.week ?? addDays(today, -7) // default: the 7 finished days ending yesterday
+  const setFirst = (k: string) => go({ ...route, week: k })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const w = weeklyReport(events, first)
@@ -38,9 +39,7 @@ export default function WeeklyReport({ baby, events, go }: { baby: Baby; events:
   }
 
   return (
-    <Page>
-      <TopBar title="Weekly report" onBack={() => go({ name: 'home' })} />
-
+    <>
       {/* Week picker */}
       <div className="flex items-center justify-between bg-white px-4 py-3">
         <Nav label="Previous week" onClick={() => setFirst(addDays(first, -7))}><ChevronLeft /></Nav>
@@ -52,7 +51,7 @@ export default function WeeklyReport({ baby, events, go }: { baby: Baby; events:
           onClick={() => setFirst(addDays(first, 7) > latestFirst ? latestFirst : addDays(first, 7))}><ChevronRight /></Nav>
       </div>
 
-      <div className="space-y-4 p-4 pb-32">
+      <div className="space-y-4 p-4 pb-4">
         {/* 2. Week at a glance */}
         <Section title="Week at a glance">
           {tiles.length > 0 && (
@@ -81,7 +80,7 @@ export default function WeeklyReport({ baby, events, go }: { baby: Baby; events:
               </thead>
               <tbody>
                 {w.days.map((d) => (
-                  <tr key={d.day} onClick={() => go({ name: 'summary', day: d.day })} className="cursor-pointer border-t border-black/5">
+                  <tr key={d.day} onClick={() => go({ ...route, view: 'day', day: d.day })} className="cursor-pointer border-t border-black/5">
                     {dayRow(d).map((cell, i) => (
                       <td key={i} className={`py-2 tabular-nums ${i === 0 ? 'sticky left-0 bg-white pr-2 text-left font-extrabold' : 'pl-2 text-right font-bold'}`}>
                         {cell}
@@ -127,13 +126,13 @@ export default function WeeklyReport({ baby, events, go }: { baby: Baby; events:
       </div>
 
       {/* Download */}
-      <div className="sticky bottom-0 mx-auto w-full max-w-[420px] space-y-2 bg-gradient-to-t from-sand via-sand/95 to-transparent p-4 pt-8">
+      <div className="sticky bottom-[72px] mx-auto w-full max-w-[420px] space-y-2 bg-gradient-to-t from-sand via-sand/95 to-transparent p-4 pt-8">
         {msg && <p role="status" className="text-center text-sm font-bold text-red-500">{msg}</p>}
         <PrimaryButton onClick={download} disabled={busy}>
           <span className="flex items-center justify-center gap-2"><Download size={20} />{busy ? 'Making PDF…' : 'Download PDF'}</span>
         </PrimaryButton>
       </div>
-    </Page>
+    </>
   )
 }
 

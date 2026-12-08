@@ -4,8 +4,10 @@ import type { EventType } from './types'
 export type Route =
   | { name: 'home' }
   | { name: 'form'; type: EventType; id?: string; back?: Route } // id = edit an existing event; back = where Save/Back go
-  | { name: 'summary'; day?: string } // day = 'YYYY-MM-DD' of the 07:00 start
-  | { name: 'weekly' }
+  | Stats
   | { name: 'settings' }
 
 export type Go = (r: Route) => void
+
+/** Statistics tab. day / week = 'YYYY-MM-DD' of the shown day / the week's first day (07:00 starts). */
+export interface Stats { name: 'stats'; view: 'day' | 'week'; day?: string; week?: string }

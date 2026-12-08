@@ -1,10 +1,11 @@
-import { Baby as BabyIcon, CalendarDays, ChartColumn, FileText, Plus, Settings } from 'lucide-react'
+import { Baby as BabyIcon, Plus, Settings } from 'lucide-react'
 import type { Baby, BabyEvent, EventType } from '../types'
 import type { Go } from '../route'
 import { useNow } from '../lib/useData'
 import { babyAge, currentDayKey, fmtAgo, fmtClock } from '../lib/time'
 import { describe, eventsOfDay, lastOfType, nursingSeconds, runningNursing, runningSleep } from '../lib/events'
 import { Page, TYPE } from '../components/ui'
+import { TabBar } from '../components/TabBar'
 
 const SIDE = { left: 'L', right: 'R', both: 'L+R' } as const
 
@@ -34,7 +35,7 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
       {/* Header */}
       <div className="bg-white px-6 pb-16 pt-8">
         <div className="flex items-start justify-between">
-          <RoundIcon label="Daily summary" onClick={() => go({ name: 'summary' })}><ChartColumn size={22} /></RoundIcon>
+          <span className="w-14" />
           <div className="flex flex-col items-center">
             <span className="grid h-24 w-24 place-items-center rounded-full bg-sand text-accent">
               <BabyIcon size={48} strokeWidth={1.6} />
@@ -70,15 +71,9 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
         })}
       </div>
 
-      {/* Report buttons */}
-      <div className="mt-10 grid grid-cols-2 gap-3 px-4">
-        <ReportButton onClick={() => go({ name: 'summary' })} icon={<CalendarDays size={18} />}>Daily summary</ReportButton>
-        <ReportButton onClick={() => go({ name: 'weekly' })} icon={<FileText size={18} />}>Weekly report</ReportButton>
-      </div>
-
       {/* Today */}
-      <h2 className="mt-6 text-center text-lg font-extrabold">Today</h2>
-      <ul className="mt-3 space-y-3 px-4 pb-10">
+      <h2 className="mt-10 text-center text-lg font-extrabold">Today</h2>
+      <ul className="mt-3 space-y-3 px-4 pb-28">
         {today.length === 0 && <li className="py-8 text-center font-bold text-muted">Add an event by pressing +</li>}
         {today.map((e) => {
           const { Icon, text, soft } = TYPE[e.type]
@@ -99,6 +94,7 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
           )
         })}
       </ul>
+      <TabBar tab="home" go={go} />
     </Page>
   )
 }
@@ -108,15 +104,6 @@ function RoundIcon({ children, label, onClick }: { children: React.ReactNode; la
     <button aria-label={label} onClick={onClick}
       className="grid h-14 w-14 place-items-center rounded-full border border-accent/20 bg-white text-accent shadow-card">
       {children}
-    </button>
-  )
-}
-
-function ReportButton({ children, icon, onClick }: { children: React.ReactNode; icon: React.ReactNode; onClick: () => void }) {
-  return (
-    <button onClick={onClick}
-      className="flex items-center justify-center gap-2 rounded-full bg-white py-3 font-extrabold text-accent shadow-card">
-      {icon}{children}
     </button>
   )
 }
