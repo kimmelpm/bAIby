@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react'
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react'
-import type { BabyEvent, DiaperKind } from '../types'
+import type { Baby, BabyEvent, DiaperKind } from '../types'
 import type { Go, Stats } from '../route'
 import { addDays, currentDayKey, fmtDay, fmtDuration, fmtTime } from '../lib/time'
 import { dailySummary } from '../report/report'
 import { describe, eventsOfDay } from '../lib/events'
 import { TYPE } from '../components/ui'
 import { Timeline } from '../components/Timeline'
+import { PdfButton, fileSafe } from '../components/PdfButton'
 
 const KINDS: DiaperKind[] = ['wet', 'dirty', 'mixed', 'clean']
 
-export default function DailySummary({ events, route, go }: { events: BabyEvent[]; route: Stats; go: Go }) {
+export default function DailySummary({ baby, events, route, go }: { baby: Baby; events: BabyEvent[]; route: Stats; go: Go }) {
   const today = currentDayKey()
   const day = route.day ?? today
   const setDay = (d: string) => go({ ...route, day: d })
@@ -31,7 +32,7 @@ export default function DailySummary({ events, route, go }: { events: BabyEvent[
         <NavButton label="Next day" disabled={day >= today} onClick={() => setDay(nextDay)}><ChevronRight /></NavButton>
       </div>
 
-      <div className="space-y-4 p-4 pb-28">
+      <div className="space-y-4 p-4 pb-4">
         {s.inProgress && <p className="text-center text-sm font-bold text-muted">Day in progress, numbers so far</p>}
 
         {!s.hasData ? (
@@ -114,6 +115,9 @@ export default function DailySummary({ events, route, go }: { events: BabyEvent[
           </section>
         )}
       </div>
+      {s.hasData && (
+        <PdfButton filename={`${fileSafe(baby.name)}-daily-report-${day}.pdf`} make={(pdf) => pdf.dailyPdf(baby, s, events)} />
+      )}
     </>
   )
 }

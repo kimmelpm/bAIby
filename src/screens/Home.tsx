@@ -1,11 +1,10 @@
-import { Baby as BabyIcon, Plus, Settings } from 'lucide-react'
+import { Baby as BabyIcon, ChartColumn, Plus, Settings } from 'lucide-react'
 import type { Baby, BabyEvent, EventType } from '../types'
 import type { Go } from '../route'
 import { useNow } from '../lib/useData'
 import { babyAge, currentDayKey, fmtAgo, fmtClock } from '../lib/time'
 import { describe, eventsOfDay, lastOfType, nursingSeconds, runningNursing, runningSleep } from '../lib/events'
 import { Page, TYPE } from '../components/ui'
-import { TabBar } from '../components/TabBar'
 
 const SIDE = { left: 'L', right: 'R', both: 'L+R' } as const
 
@@ -35,7 +34,7 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
       {/* Header */}
       <div className="bg-white px-6 pb-16 pt-8">
         <div className="flex items-start justify-between">
-          <span className="w-14" />
+          <RoundIcon label="Statistics" onClick={() => go({ name: 'stats', view: 'day' })}><ChartColumn size={22} /></RoundIcon>
           <div className="flex flex-col items-center">
             <span className="grid h-24 w-24 place-items-center rounded-full bg-sand text-accent">
               <BabyIcon size={48} strokeWidth={1.6} />
@@ -73,7 +72,7 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
 
       {/* Today */}
       <h2 className="mt-10 text-center text-lg font-extrabold">Today</h2>
-      <ul className="mt-3 space-y-3 px-4 pb-28">
+      <ul className="mt-3 space-y-3 px-4 pb-10">
         {today.length === 0 && <li className="py-8 text-center font-bold text-muted">Add an event by pressing +</li>}
         {today.map((e) => {
           const { Icon, text, soft } = TYPE[e.type]
@@ -94,7 +93,6 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
           )
         })}
       </ul>
-      <TabBar tab="home" go={go} />
     </Page>
   )
 }

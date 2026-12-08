@@ -1,42 +1,20 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { AlertTriangle, ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Baby, BabyEvent } from '../types'
 import type { Go, Stats } from '../route'
 import { addDays, babyAge, at, currentDayKey, fmtDay } from '../lib/time'
 import { weeklyReport } from '../report/report'
 import { WEEK_COLUMNS, dayRow, glance, glanceNote, weekTitle } from '../report/format'
-import { saveFile } from '../lib/download'
-import { PrimaryButton } from '../components/ui'
+import { PdfButton, fileSafe } from '../components/PdfButton'
 import { Timeline } from '../components/Timeline'
-
-const loadPdf = () => import('../pdf/weeklyPdf')
 
 export default function WeeklyReport({ baby, events, route, go }: { baby: Baby; events: BabyEvent[]; route: Stats; go: Go }) {
   const today = currentDayKey()
   const latestFirst = addDays(today, -6) // the week ending today
   const first = route.week ?? addDays(today, -7) // default: the 7 finished days ending yesterday
   const setFirst = (k: string) => go({ ...route, week: k })
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState('')
   const w = weeklyReport(events, first)
   const tiles = glance(w)
-
-  useEffect(() => void loadPdf(), []) // warm up jsPDF so the click is quick
-
-  async function download() {
-    setBusy(true)
-    setMsg('')
-    try {
-      const { weeklyPdf } = await loadPdf()
-      const blob = weeklyPdf(baby, first, w)
-      const safe = baby.name.replace(/[^\p{L}\p{N}]+/gu, '-')
-      setMsg(await saveFile(`${safe}-sleep-report-${first}.pdf`, blob))
-    } catch {
-      setMsg('Could not make the PDF.')
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <>
@@ -125,13 +103,7 @@ export default function WeeklyReport({ baby, events, route, go }: { baby: Baby; 
         </Section>
       </div>
 
-      {/* Download */}
-      <div className="sticky bottom-[72px] mx-auto w-full max-w-[420px] space-y-2 bg-gradient-to-t from-sand via-sand/95 to-transparent p-4 pt-8">
-        {msg && <p role="status" className="text-center text-sm font-bold text-red-500">{msg}</p>}
-        <PrimaryButton onClick={download} disabled={busy}>
-          <span className="flex items-center justify-center gap-2"><Download size={20} />{busy ? 'Making PDF…' : 'Download PDF'}</span>
-        </PrimaryButton>
-      </div>
+      <PdfButton filename={`${fileSafe(baby.name)}-weekly-report-${first}.pdf`} make={(pdf) => pdf.weeklyPdf(baby, first, w)} />
     </>
   )
 }

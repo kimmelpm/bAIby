@@ -178,6 +178,20 @@ describe('sample week through the report', async () => {
     expect(fmtDuration(w.averages.nightSleepMs)).toBe('10h 57m')
     expect(fmtDuration(w.averages.daySleepMs)).toBe('2h 16m')
   })
+  it('daily report: glance tiles and a time-ordered log with the missing end marked', async () => {
+    const { dayGlance, dayLog } = await import('./format')
+    const tue = w.days[1]
+    expect(dayGlance(tue)).toEqual([
+      ['Total sleep', '11h 50m'], ['Night sleep', '10h 50m'], ['Day sleep', '1h 0m'],
+      ['Bedtime', '19:35'], ['Wake time', '06:55'], ['Night wakings', '1'],
+      ['Feeds', `7 (${fmtDuration(tue.nursingMs)})`], ['Diapers', '6 wet, 2 dirty'],
+    ])
+    const log = dayLog(sampleEvents('b', now), '2026-12-01')
+    expect(log).toHaveLength(2 + 2 + 7 + 8) // naps, night blocks, feeds, diapers
+    expect(log[0][0]).toBe('07:05')
+    expect(log.find((r) => r[0] === '12:50')).toEqual(['12:50', 'Nap', 'no end time, not counted'])
+    expect(log[log.length - 1]).toEqual(['02:50', 'Night sleep', 'until 06:55, 4h 5m'])
+  })
   it('fills the week before too, and today up to now only', () => {
     const before = weeklyReport(sampleEvents('b', now), '2026-11-23', now)
     expect(before.countedDays).toBe(7)
