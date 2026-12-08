@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BedDouble, ChevronLeft, Droplets, Milk, type LucideIcon } from 'lucide-react'
+import { BedDouble, ChevronLeft, Droplets, Mic, Milk, type LucideIcon } from 'lucide-react'
 import type { EventType } from '../types'
 
 /** One colour + icon per event type. Full class names so Tailwind keeps them. */
@@ -49,3 +49,13 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 export const inputClass =
   'w-full rounded-full border border-black/5 bg-field px-5 py-3.5 text-lg font-bold text-ink outline-none focus:border-accent'
+
+/** Small mic on an event icon: the event was added by voice. Put inside a `relative` element. */
+export function VoiceBadge({ small }: { small?: boolean }) {
+  return (
+    <span aria-label="Added by voice"
+      className={`absolute -bottom-0.5 -right-0.5 grid place-items-center rounded-full bg-voice text-white ring-2 ring-white ${small ? 'h-4 w-4' : 'h-5 w-5'}`}>
+      <Mic size={small ? 9 : 11} strokeWidth={3} />
+    </span>
+  )
+}

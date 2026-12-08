@@ -53,7 +53,7 @@ export function describe(e: BabyEvent, events: BabyEvent[]): { title: string; su
     case 'sleep': {
       const title = isNightStart(e.start) ? 'Night sleep' : 'Daytime sleep'
       if (e.end) return { title, sub: `${dur(e.start, e.end)}, ${fmtTime(e.start)}–${fmtTime(e.end)}` }
-      if (runningSleep(events)?.id === e.id) return { title: 'Sleeping now', sub: `since ${fmtTime(e.start)}` }
+      if (runningSleep(events)?.id === e.id) return { title, sub: `Sleeping now, since ${fmtTime(e.start)}` }
       return { title, sub: `${fmtTime(e.start)}, no end time` }
     }
     case 'nursing': {

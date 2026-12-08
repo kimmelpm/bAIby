@@ -5,7 +5,7 @@ import type { Go, Stats } from '../route'
 import { addDays, currentDayKey, fmtDay, fmtDuration, fmtTime } from '../lib/time'
 import { dailySummary, morningWake } from '../report/report'
 import { describe, eventsOfDay } from '../lib/events'
-import { TYPE } from '../components/ui'
+import { TYPE, VoiceBadge } from '../components/ui'
 import { Timeline } from '../components/Timeline'
 import { WakeItem } from '../components/WakeItem'
 import { PdfButton, fileSafe } from '../components/PdfButton'
@@ -106,7 +106,7 @@ export default function DailySummary({ baby, events, route, go }: { baby: Baby; 
                   <li key={e.id}>
                     <button onClick={() => go({ name: 'form', type: e.type, id: e.id, back: { ...route, day } })}
                       className="flex w-full items-center gap-3 rounded-full bg-white p-2 pr-5 text-left shadow-card">
-                      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${soft} ${text}`}><Icon size={20} strokeWidth={1.8} /></span>
+                      <span className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full ${soft} ${text}`}><Icon size={20} strokeWidth={1.8} />{e.source === 'voice' && <VoiceBadge small />}</span>
                       <span className="min-w-0 flex-1 truncate font-extrabold">{d.title}</span>
                       <span className={`shrink-0 text-sm font-bold ${d.sub.includes('no end') ? 'text-red-500' : 'text-muted'}`}>{d.sub}</span>
                     </button>

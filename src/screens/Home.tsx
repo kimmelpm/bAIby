@@ -1,10 +1,14 @@
-import { Baby as BabyIcon, ChartColumn, Plus, Settings } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Baby as BabyIcon, ChartColumn, Check, Mic, Plus, Settings } from 'lucide-react'
 import type { Baby, BabyEvent, EventType } from '../types'
 import type { Go } from '../route'
 import { useNow } from '../lib/useData'
 import { babyAge, currentDayKey, fmtAgo, fmtClock } from '../lib/time'
 import { describe, eventsOfDay, lastOfType, nursingSeconds, runningNursing, runningSleep } from '../lib/events'
-import { Page, TYPE } from '../components/ui'
+import { Page, TYPE, VoiceBadge } from '../components/ui'
+import { VoiceSheet, type VoiceUndo } from '../components/VoiceSheet'
+import { getListener } from '../voice/speech'
+import { deleteEvent, getEvent, saveEvent } from '../storage/storage'
 import { WakeItem } from '../components/WakeItem'
 import { morningWake } from '../report/report'
 
@@ -16,6 +20,26 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
   const nursing = runningNursing(events)
   const today = eventsOfDay(events, currentDayKey(now))
   const wake = morningWake(events, currentDayKey(now)) // shown last: the list is newest first
+  const [voice, setVoice] = useState<{ starting: Promise<void> | null } | null>(null)
+  const [toast, setToast] = useState<{ count: number; undo: VoiceUndo } | null>(null)
+
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 6000)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  /** Start listening inside the click itself (the browser and the platform require it), then open the sheet. */
+  function openVoice() {
+    const l = getListener()
+    setVoice({ starting: l ? l.start() : null })
+  }
+
+  function undo(u: VoiceUndo) {
+    u.added.forEach(deleteEvent)
+    for (const id of u.stopped) { const e = getEvent(id); if (e) saveEvent({ ...e, end: null }) }
+    setToast(null)
+  }
 
   /** Card status line: live timer, time since last event, or "Not yet". */
   function status(type: EventType): { text: string; live?: boolean; open?: string } {
@@ -73,8 +97,18 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
         })}
       </div>
 
+      {/* Voice */}
+      <button onClick={openVoice}
+        className="mx-4 mt-10 flex items-center gap-4 rounded-full bg-white p-2.5 pr-6 text-left shadow-card">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-voice text-white"><Mic size={22} /></span>
+        <span>
+          <span className="block font-extrabold leading-tight">Log by voice</span>
+          <span className="block text-sm font-bold text-muted">Tell me what happened</span>
+        </span>
+      </button>
+
       {/* Today */}
-      <h2 className="mt-10 text-center text-lg font-extrabold">Today</h2>
+      <h2 className="mt-6 text-center text-lg font-extrabold">Today</h2>
       <ul className="mt-3 space-y-3 px-4 pb-10">
         {today.length === 0 && !wake && <li className="py-8 text-center font-bold text-muted">Add an event by pressing +</li>}
         {today.map((e) => {
@@ -84,8 +118,9 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
             <li key={e.id}>
               <button onClick={() => go({ name: 'form', type: e.type, id: e.id })}
                 className="flex w-full items-center gap-4 rounded-full bg-white p-3 pr-6 text-left shadow-card">
-                <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-full ${soft} ${text}`}>
+                <span className={`relative grid h-14 w-14 shrink-0 place-items-center rounded-full ${soft} ${text}`}>
                   <Icon size={26} strokeWidth={1.8} />
+                  {e.source === 'voice' && <VoiceBadge />}
                 </span>
                 <span className="min-w-0">
                   <span className="block text-lg font-extrabold leading-tight">{d.title}</span>
@@ -97,6 +132,18 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
         })}
         {wake && <li><WakeItem wake={wake} onClick={() => go({ name: 'form', type: 'sleep', id: wake.sleepId })} /></li>}
       </ul>
+
+      {voice && (
+        <VoiceSheet baby={baby} events={events} starting={voice.starting} onClose={() => setVoice(null)}
+          onAdded={(count, u) => { setVoice(null); setToast({ count, undo: u }) }} />
+      )}
+      {toast && (
+        <div role="status" className="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-[calc(100%-2rem)] max-w-[388px] items-center gap-3 rounded-2xl bg-ink px-5 py-4 text-white shadow-card">
+          <Check size={20} className="text-voice" />
+          <span className="flex-1 font-extrabold">{toast.count} {toast.count === 1 ? 'event' : 'events'} added by voice</span>
+          <button onClick={() => undo(toast.undo)} className="font-extrabold text-voice">Undo</button>
+        </div>
+      )}
     </Page>
   )
 }

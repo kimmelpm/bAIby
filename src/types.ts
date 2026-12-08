@@ -31,6 +31,7 @@ interface BaseEvent {
   end: string | null // ISO, or null while a timer runs / end is missing
   createdAt: string
   updatedAt: string
+  source?: 'voice' // added from a voice note
 }
 
 export interface SleepEvent extends BaseEvent {
