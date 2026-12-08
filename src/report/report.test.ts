@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BabyEvent, DiaperKind, Side } from '../types'
 import { addDays, at, fmtDuration, fmtTime } from '../lib/time'
-import { dailySummary, weeklyReport } from './report'
+import { dailySummary, morningWake, weeklyReport } from './report'
 
 const D = '2026-12-02' // a Wednesday; day runs Wed 07:00 → Thu 07:00
 const N = addDays(D, 1)
@@ -152,6 +152,19 @@ describe('weekly averages', () => {
   })
 })
 
+describe('morningWake', () => {
+  const ev = [sleep('2026-12-01', 19, 30, '2026-12-02', 2, 0), sleep('2026-12-02', 2, 20, '2026-12-02', 6, 40)]
+  it('is the end of the last night block, with the night total', () => {
+    const w = morningWake(ev, '2026-12-02')!
+    expect(fmtTime(w.at)).toBe('06:40')
+    expect(fmtDuration(w.nightMs)).toBe('10h 50m')
+  })
+  it('is null while a night block has no end, or with no night logged', () => {
+    expect(morningWake([...ev, sleep('2026-12-02', 6, 50)], '2026-12-02')).toBeNull()
+    expect(morningWake(ev, '2026-12-03')).toBeNull()
+  })
+})
+
 describe('sample week through the report', async () => {
   const { sampleEvents } = await import('../storage/sampleData')
   const now = at('2026-12-07', 16, 0) // so the sample week lands on Mon 30 Nov – Sun 6 Dec, like the example PDF
@@ -187,8 +200,9 @@ describe('sample week through the report', async () => {
       ['Feeds', `7 (${fmtDuration(tue.nursingMs)})`], ['Diapers', '6 wet, 2 dirty'],
     ])
     const log = dayLog(sampleEvents('b', now), '2026-12-01')
-    expect(log).toHaveLength(2 + 2 + 7 + 8) // naps, night blocks, feeds, diapers
-    expect(log[0][0]).toBe('07:05')
+    expect(log).toHaveLength(1 + 2 + 2 + 7 + 8) // wake-up, naps, night blocks, feeds, diapers
+    expect(log[0]).toEqual(['06:55', 'Woke up', 'end of night sleep (10h 50m)']) // Monday night's end
+    expect(log[1][0]).toBe('07:05')
     expect(log.find((r) => r[0] === '12:50')).toEqual(['12:50', 'Nap', 'no end time, not counted'])
     expect(log[log.length - 1]).toEqual(['02:50', 'Night sleep', 'until 06:55, 4h 5m'])
   })

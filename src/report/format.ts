@@ -1,7 +1,7 @@
 // Text for the weekly report, shared by the screen preview and the PDF so both always match.
 import type { BabyEvent } from '../types'
 import { addDays, dayBounds, fmtDay, fmtDuration, fmtTime } from '../lib/time'
-import { isNightStart, nursingMs, type DailySummary, type WeeklyReport } from './report'
+import { isNightStart, morningWake, nursingMs, type DailySummary, type WeeklyReport } from './report'
 
 export const WEEK_COLUMNS = ['Date', 'Bedtime', 'Night wakings', 'Wake time', 'Night sleep', 'Naps', 'Day sleep', 'Total sleep', 'Feeds', 'Diapers']
 
@@ -72,11 +72,13 @@ export function dayGlance(d: DailySummary): [string, string][] {
   ]
 }
 
-/** Every event that starts in the day, oldest first: [time, event, details]. */
+/** The morning wake-up, then every event that starts in the day, oldest first: [time, event, details]. */
 export function dayLog(events: BabyEvent[], day: string): string[][] {
   const [from, to] = dayBounds(day).map((d) => d.toISOString())
   const noEnd = 'no end time, not counted'
-  return events
+  const wake = morningWake(events, day)
+  const first = wake ? [[fmtTime(wake.at), 'Woke up', `end of night sleep (${fmtDuration(wake.nightMs)})`]] : []
+  return first.concat(events
     .filter((e) => e.start >= from && e.start < to)
     .sort((a, b) => a.start.localeCompare(b.start))
     .map((e) => {
@@ -90,5 +92,5 @@ export function dayLog(events: BabyEvent[], day: string): string[][] {
         case 'diaper':
           return [time, 'Diaper', e.details.kind[0].toUpperCase() + e.details.kind.slice(1)]
       }
-    })
+    }))
 }

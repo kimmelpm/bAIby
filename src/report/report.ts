@@ -163,3 +163,19 @@ export function weeklyReport(events: BabyEvent[], firstDay: string, now: Date = 
     ]),
   }
 }
+
+export interface MorningWake { at: string; sleepId: string; nightMs: number }
+
+/**
+ * The wake-up that starts a day: end of the night that began the evening before
+ * (sleeps starting in the 19:00 → 07:00 window ending at this day's 07:00).
+ * Null when that night has no sleep, or a block of it has no end yet (still asleep or forgotten).
+ */
+export function morningWake(events: BabyEvent[], day: string): MorningWake | null {
+  const prev = dayBounds(addDays(day, -1))[0].getTime()
+  const from = prev + 12 * 60 * MIN, to = dayBounds(day)[0].getTime()
+  const night = events.filter((e) => e.type === 'sleep' && ms(e.start) >= from && ms(e.start) < to && isNightStart(e.start))
+  if (!night.length || night.some((e) => !e.end)) return null
+  const last = night.reduce((a, e) => (e.end! > a.end! ? e : a))
+  return { at: last.end!, sleepId: last.id, nightMs: night.reduce((a, e) => a + ms(e.end!) - ms(e.start), 0) }
+}

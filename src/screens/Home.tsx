@@ -5,6 +5,8 @@ import { useNow } from '../lib/useData'
 import { babyAge, currentDayKey, fmtAgo, fmtClock } from '../lib/time'
 import { describe, eventsOfDay, lastOfType, nursingSeconds, runningNursing, runningSleep } from '../lib/events'
 import { Page, TYPE } from '../components/ui'
+import { WakeItem } from '../components/WakeItem'
+import { morningWake } from '../report/report'
 
 const SIDE = { left: 'L', right: 'R', both: 'L+R' } as const
 
@@ -13,6 +15,7 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
   const sleeping = runningSleep(events)
   const nursing = runningNursing(events)
   const today = eventsOfDay(events, currentDayKey(now))
+  const wake = morningWake(events, currentDayKey(now)) // shown last: the list is newest first
 
   /** Card status line: live timer, time since last event, or "Not yet". */
   function status(type: EventType): { text: string; live?: boolean; open?: string } {
@@ -73,7 +76,7 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
       {/* Today */}
       <h2 className="mt-10 text-center text-lg font-extrabold">Today</h2>
       <ul className="mt-3 space-y-3 px-4 pb-10">
-        {today.length === 0 && <li className="py-8 text-center font-bold text-muted">Add an event by pressing +</li>}
+        {today.length === 0 && !wake && <li className="py-8 text-center font-bold text-muted">Add an event by pressing +</li>}
         {today.map((e) => {
           const { Icon, text, soft } = TYPE[e.type]
           const d = describe(e, events)
@@ -92,6 +95,7 @@ export default function Home({ baby, events, go }: { baby: Baby; events: BabyEve
             </li>
           )
         })}
+        {wake && <li><WakeItem wake={wake} onClick={() => go({ name: 'form', type: 'sleep', id: wake.sleepId })} /></li>}
       </ul>
     </Page>
   )

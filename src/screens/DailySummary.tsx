@@ -3,10 +3,11 @@ import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Baby, BabyEvent, DiaperKind } from '../types'
 import type { Go, Stats } from '../route'
 import { addDays, currentDayKey, fmtDay, fmtDuration, fmtTime } from '../lib/time'
-import { dailySummary } from '../report/report'
+import { dailySummary, morningWake } from '../report/report'
 import { describe, eventsOfDay } from '../lib/events'
 import { TYPE } from '../components/ui'
 import { Timeline } from '../components/Timeline'
+import { WakeItem } from '../components/WakeItem'
 import { PdfButton, fileSafe } from '../components/PdfButton'
 
 const KINDS: DiaperKind[] = ['wet', 'dirty', 'mixed', 'clean']
@@ -17,6 +18,7 @@ export default function DailySummary({ baby, events, route, go }: { baby: Baby; 
   const setDay = (d: string) => go({ ...route, day: d })
   const s = dailySummary(events, day)
   const nextDay = addDays(day, 1)
+  const wake = morningWake(events, day)
 
   return (
     <>
@@ -111,6 +113,9 @@ export default function DailySummary({ baby, events, route, go }: { baby: Baby; 
                   </li>
                 )
               })}
+              {wake && (
+                <li><WakeItem small wake={wake} onClick={() => go({ name: 'form', type: 'sleep', id: wake.sleepId, back: { ...route, day } })} /></li>
+              )}
             </ul>
           </section>
         )}
